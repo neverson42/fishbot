@@ -1,7 +1,7 @@
 
 const CONFIG = {
     name: "Fishy.js",
-    version: "0.3.0",
+    version: "0.4.0",
     timezone: "America/Chicago",
     targetName: "Gina K."
 };
@@ -20,24 +20,40 @@ export default {
 
         try {
             payload = await request.json();
-            console.log("Name:", payload.name);
-            console.log("User ID:", payload.sender_id);
         } catch {
             return new Response("Invalid JSON", { status: 400 });
         }
 
-        // Ignore messages from bots and anyone other than Gina.
-        if (
-            payload.sender_type === "bot" ||
-            payload.name !== CONFIG.targetName
-        ) {
+        // Ignore messages from bots.
+        if (payload.sender_type === "bot") {
             return new Response("OK");
         }
 
-        // Handle !ff - random dog fact.
-        if (payload.text?.trim().toLowerCase() === "!ff") {
-            let message;
+        // Load group configuration.
+        let bots;
 
+        try {
+            bots = JSON.parse(env.GROUPME_BOTS_JSON);
+        } catch (error) {
+            console.error("Invalid GROUPME_BOTS_JSON:", error);
+            return new Response("Invalid bot configuration", { status: 500 });
+        }
+
+        // Find the configuration matching the incoming group.
+        const group = Object.values(bots).find(
+            entry => entry.group_id === payload.group_id
+        );
+
+        // Ignore unknown groups.
+        if (!group?.bot_id) {
+            console.log("Unknown group:", payload.group_id);
+            return new Response("OK");
+        }
+
+        const botId = group.bot_id;
+
+        // !ff - Random dog fact. Available to everyone.
+        if (payload.text?.trim().toLowerCase() === "!ff") {
             try {
                 const response = await fetch(
                     "https://dogapi.dog/api/v1/facts?raw=true"
@@ -53,36 +69,35 @@ export default {
                     throw new Error("Empty fact returned");
                 }
 
-                message = fact;
-            } catch (error) {
-                console.error("Fact fetch failed:", error);
-                message = "Fishy couldn't reel in a fact right now. Try again later!";
-            }
-
-            const groupMeResponse = await fetch(
-                "https://api.groupme.com/v3/bots/post",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        bot_id: env.GROUPME_BOT_ID,
-                        text: message
-                    })
-                }
-            );
-
-            if (!groupMeResponse.ok) {
-                console.error(
-                    "GroupMe send failed:",
-                    groupMeResponse.status,
-                    await groupMeResponse.text()
+                const sent = await fetch(
+                    "https://api.groupme.com/v3/bots/post",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            bot_id: botId,
+                            text: fact
+                        })
+                    }
                 );
 
-                return new Response("GroupMe send failed", { status: 502 });
+                if (!sent.ok) {
+                    throw new Error(
+                        `GroupMe returned ${sent.status}: ${await sent.text()}`
+                    );
+                }
+
+            } catch (error) {
+                console.error("!ff failed:", error);
             }
 
+            return new Response("OK");
+        }
+
+        // Daily reminder remains restricted to Gina.
+        if (payload.name !== CONFIG.targetName) {
             return new Response("OK");
         }
 
@@ -117,7 +132,7 @@ export default {
         const message =
             `Hi ${payload.name}! Just wanted to remind you that today is ${today}.`;
 
-        // Send the message through GroupMe.
+        // Send the daily reminder through the matching group bot.
         const groupMeResponse = await fetch(
             "https://api.groupme.com/v3/bots/post",
             {
@@ -126,7 +141,7 @@ export default {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    bot_id: env.GROUPME_BOT_ID,
+                    bot_id: botId,
                     text: message
                 })
             }
