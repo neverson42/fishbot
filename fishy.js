@@ -20,6 +20,8 @@ export default {
 
         try {
             payload = await request.json();
+            console.log("Name:", payload.name);
+            console.log("User ID:", payload.sender_id);
         } catch {
             return new Response("Invalid JSON", { status: 400 });
         }
