@@ -4,6 +4,9 @@
 ### Current state
 just a joke. Replies to one user who keeps frogetting the date with today's date.
 
+Commands
+- !ff - posts a random "fishy fact" (dog fact pulled from dogapi.dog)
+
 ### Future state
 Virtual assistant.
 
@@ -15,4 +18,4 @@ Will:
   - !foster - posts link to foster app
   - !help - posts list of commands
   - !links - posts useful links
-  - !ff - posts a random fishy fact (surely theres a site that generatyes these somewhere i can pull from)
+  
