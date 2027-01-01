@@ -9,7 +9,7 @@ const CONFIG = {
     staffHQ: "https://app.jotform.com/261618243154151",
 
     // Enable or disable !staffhq in TEST_ENV.
-    allowStaffCommandsInTestEnv: false,
+    allowStaffCommandsInTestEnv: true,
 
     // Enable or disable !testwelcome in TEST_ENV.
     allowWelcomeTestCommand: true
