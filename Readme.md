@@ -1,4 +1,4 @@
-# Fishy,js
+# Fishy.js
 ## Groupme bot for Fishy's Friends Rescue
 
 ### Current state
