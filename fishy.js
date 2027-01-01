@@ -1,10 +1,25 @@
 
 const CONFIG = {
     name: "Fishy.js",
-    version: "0.4.0",
+    version: "0.5.1",
     timezone: "America/Chicago",
-    targetName: "Gina K."
+    targetName: "Gina K.",
+
+    fosterHQ: "https://app.jotform.com/261505418388159",
+    staffHQ: "https://app.jotform.com/261618243154151",
+
+    // Enable or disable !staffhq in TEST_ENV.
+    allowStaffCommandsInTestEnv: false,
+
+    // Enable or disable !testwelcome in TEST_ENV.
+    allowWelcomeTestCommand: true
 };
+
+const WELCOME_MESSAGE =
+    "Hey! 👋 Welcome to the group!\n\n" +
+    "I'm Fishy.js, the Fishy's Friends Rescue bot. 🐟\n\n" +
+    "I can help with a few things around here. Type !help to see what I can do!\n\n" +
+    "Glad to have you aboard! 🐾";
 
 export default {
     async fetch(request, env) {
@@ -40,27 +55,196 @@ export default {
         }
 
         // Find the configuration matching the incoming group.
-        const group = Object.values(bots).find(
-            entry => entry.group_id === payload.group_id
+        const groupEntry = Object.entries(bots).find(
+            ([, entry]) => entry.group_id === payload.group_id
         );
 
-        // Ignore unknown groups.
-        if (!group?.bot_id) {
+        if (!groupEntry) {
             console.log("Unknown group:", payload.group_id);
+            return new Response("OK");
+        }
+
+        const [groupKey, group] = groupEntry;
+
+        if (!group.bot_id) {
             return new Response("OK");
         }
 
         const botId = group.bot_id;
 
-        // !ff - Random dog fact. Available to everyone.
-        if (payload.text?.trim().toLowerCase() === "!ff") {
+        // Shared GroupMe message sender.
+        async function sendMessage(text) {
+            const response = await fetch(
+                "https://api.groupme.com/v3/bots/post",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        bot_id: botId,
+                        text
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `GroupMe returned ${response.status}: ${await response.text()}`
+                );
+            }
+        }
+
+        // Determine staff command permissions.
+        const isStaffGroup =
+            groupKey === "EXEC" ||
+            groupKey === "FFR" ||
+            (
+                groupKey === "TEST_ENV" &&
+                CONFIG.allowStaffCommandsInTestEnv
+            );
+
+        // All commands are case-insensitive.
+        const command = payload.text?.trim().toLowerCase();
+
+        // !testwelcome - Manually test welcome message in TEST_ENV.
+        if (command === "!testwelcome") {
+            if (
+                groupKey !== "TEST_ENV" ||
+                !CONFIG.allowWelcomeTestCommand
+            ) {
+                return new Response("OK");
+            }
+
+            try {
+                await sendMessage(WELCOME_MESSAGE);
+            } catch (error) {
+                console.error("!testwelcome failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // Detect new members joining or being added.
+        const eventType = payload.event?.type || "";
+
+        const membershipEvent =
+            /membership\..*(joined|added|rejoined)/i.test(eventType);
+
+        const systemText = payload.text?.trim() || "";
+
+        const membershipText =
+            /^.+ joined the group\.?$/i.test(systemText) ||
+            /^.+ added .+ to the group\.?$/i.test(systemText);
+
+        const isNewMember =
+            membershipEvent ||
+            (
+                (payload.system === true ||
+                 payload.sender_type === "system") &&
+                membershipText
+            );
+
+        if (isNewMember) {
+            try {
+                const welcomeKey = payload.id
+                    ? `welcome:${payload.id}`
+                    : null;
+
+                if (
+                    welcomeKey &&
+                    await env.DAILY_REPLIES.get(welcomeKey)
+                ) {
+                    return new Response("OK");
+                }
+
+                await sendMessage(WELCOME_MESSAGE);
+
+                if (welcomeKey) {
+                    await env.DAILY_REPLIES.put(
+                        welcomeKey,
+                        "sent",
+                        { expirationTtl: 2592000 }
+                    );
+                }
+            } catch (error) {
+                console.error("Welcome message failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // Ignore other system messages.
+        if (
+            payload.system === true ||
+            payload.sender_type === "system"
+        ) {
+            return new Response("OK");
+        }
+
+        // !help - List available commands.
+        if (command === "!help") {
+            const commands = [
+                "🐟 Fishy.js Commands",
+                "",
+                "!fosterhq - Foster HQ",
+                ...(isStaffGroup
+                    ? ["!staffhq - Staff HQ"]
+                    : []),
+                "!ff - Random dog fact",
+                "!help - Show this command list"
+            ];
+
+            try {
+                await sendMessage(commands.join("\n"));
+            } catch (error) {
+                console.error("!help failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // !fosterhq - Available in all groups.
+        if (command === "!fosterhq") {
+            try {
+                await sendMessage(
+                    `🐾 Foster HQ:\n${CONFIG.fosterHQ}`
+                );
+            } catch (error) {
+                console.error("!fosterhq failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // !staffhq - Available only in permitted groups.
+        if (command === "!staffhq") {
+            if (!isStaffGroup) {
+                return new Response("OK");
+            }
+
+            try {
+                await sendMessage(
+                    `🔒 Staff HQ:\n${CONFIG.staffHQ}`
+                );
+            } catch (error) {
+                console.error("!staffhq failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // !ff - Existing random dog fact functionality.
+        if (command === "!ff") {
             try {
                 const response = await fetch(
                     "https://dogapi.dog/api/v1/facts?raw=true"
                 );
 
                 if (!response.ok) {
-                    throw new Error(`Dog API returned ${response.status}`);
+                    throw new Error(
+                        `Dog API returned ${response.status}`
+                    );
                 }
 
                 const fact = (await response.text()).trim();
@@ -69,25 +253,7 @@ export default {
                     throw new Error("Empty fact returned");
                 }
 
-                const sent = await fetch(
-                    "https://api.groupme.com/v3/bots/post",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            bot_id: botId,
-                            text: fact
-                        })
-                    }
-                );
-
-                if (!sent.ok) {
-                    throw new Error(
-                        `GroupMe returned ${sent.status}: ${await sent.text()}`
-                    );
-                }
+                await sendMessage(fact);
 
             } catch (error) {
                 console.error("!ff failed:", error);
@@ -132,35 +298,16 @@ export default {
         const message =
             `Hi ${payload.name}! Just wanted to remind you that today is ${today}.`;
 
-        // Send the daily reminder through the matching group bot.
-        const groupMeResponse = await fetch(
-            "https://api.groupme.com/v3/bots/post",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    bot_id: botId,
-                    text: message
-                })
-            }
-        );
+        try {
+            await sendMessage(message);
 
-        if (!groupMeResponse.ok) {
-            console.error(
-                "GroupMe send failed:",
-                groupMeResponse.status,
-                await groupMeResponse.text()
-            );
+            await env.DAILY_REPLIES.put(key, "sent", {
+                expirationTtl: 172800
+            });
 
-            return new Response("GroupMe send failed", { status: 502 });
+        } catch (error) {
+            console.error("Daily reminder failed:", error);
         }
-
-        // Record that today's reminder was sent.
-        await env.DAILY_REPLIES.put(key, "sent", {
-            expirationTtl: 172800
-        });
 
         return new Response("OK");
     }
