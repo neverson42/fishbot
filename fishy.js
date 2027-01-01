@@ -1,7 +1,7 @@
 
 const CONFIG = {
     name: "Fishy.js",
-    version: "0.2.0",
+    version: "0.3.0",
     timezone: "America/Chicago",
     targetName: "Gina K."
 };
@@ -26,11 +26,63 @@ export default {
             return new Response("Invalid JSON", { status: 400 });
         }
 
-        // Ignore messages from bots and anyone other than Nick.
+        // Ignore messages from bots and anyone other than Gina.
         if (
             payload.sender_type === "bot" ||
             payload.name !== CONFIG.targetName
         ) {
+            return new Response("OK");
+        }
+
+        // Handle !ff - random dog fact.
+        if (payload.text?.trim().toLowerCase() === "!ff") {
+            let message;
+
+            try {
+                const response = await fetch(
+                    "https://dogapi.dog/api/v1/facts?raw=true"
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Dog API returned ${response.status}`);
+                }
+
+                const fact = (await response.text()).trim();
+
+                if (!fact) {
+                    throw new Error("Empty fact returned");
+                }
+
+                message = fact;
+            } catch (error) {
+                console.error("Fact fetch failed:", error);
+                message = "Fishy couldn't reel in a fact right now. Try again later!";
+            }
+
+            const groupMeResponse = await fetch(
+                "https://api.groupme.com/v3/bots/post",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        bot_id: env.GROUPME_BOT_ID,
+                        text: message
+                    })
+                }
+            );
+
+            if (!groupMeResponse.ok) {
+                console.error(
+                    "GroupMe send failed:",
+                    groupMeResponse.status,
+                    await groupMeResponse.text()
+                );
+
+                return new Response("GroupMe send failed", { status: 502 });
+            }
+
             return new Response("OK");
         }
 
@@ -46,7 +98,7 @@ export default {
 
         const key = `reminder:${payload.sender_id}:${dateKey}`;
 
-        // Check whether Nick has already received today's message.
+        // Check whether today's reminder has already been sent.
         const alreadyReplied = await env.DAILY_REPLIES.get(key);
 
         if (alreadyReplied) {
