@@ -191,7 +191,7 @@ export default {
                 ...(isStaffGroup
                     ? ["!staffhq     - Staff HQ"]
                     : []),
-                "!ff            - Random dog fact",
+                "!ff              - Random dog fact",
                 "!help         - Show this command list"
             ];
 
