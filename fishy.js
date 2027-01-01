@@ -185,14 +185,14 @@ export default {
         // !help - List available commands.
         if (command === "!help") {
             const commands = [
-                "🐟 Fishy.js Commands",
+                "🐟 Fishy.js Commands:",
                 "",
-                "!fosterhq - Foster HQ",
+                "!fosterhq   - Foster HQ",
                 ...(isStaffGroup
-                    ? ["!staffhq - Staff HQ"]
+                    ? ["!staffhq     - Staff HQ"]
                     : []),
-                "!ff - Random dog fact",
-                "!help - Show this command list"
+                "!ff            - Random dog fact",
+                "!help         - Show this command list"
             ];
 
             try {
