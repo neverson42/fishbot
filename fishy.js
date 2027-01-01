@@ -3,7 +3,7 @@ const CONFIG = {
     name: "Fishy.js",
     version: "0.2.0",
     timezone: "America/Chicago",
-    targetName: "Nick"
+    targetName: "Gina K."
 };
 
 export default {
