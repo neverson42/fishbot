@@ -102,7 +102,8 @@ export default {
         const isStaffGroup =
             groupKey === "EXEC" ||
             groupKey === "FFR" ||
-                groupKey === "TEST_ENV" &&
+            (
+                 groupKey === "TEST_ENV" &&
                 CONFIG.allowStaffCommandsInTestEnv
             );
 
