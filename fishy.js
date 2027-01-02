@@ -1,12 +1,15 @@
 
 const CONFIG = {
     name: "Fishy.js",
-    version: "0.5.1",
+    version: "0.5.2",
     timezone: "America/Chicago",
     targetName: "Gina K.",
 
     fosterHQ: "https://app.jotform.com/261505418388159",
     staffHQ: "https://app.jotform.com/261618243154151",
+
+    supplyRequest: "https://docs.google.com/forms/d/e/1FAIpQLSdD5mvrzvU6rsJqlQaJTFXa1d04cMG_VDNVDImCIbFpA3UzeA/viewform",
+    fosterClass: "https://form.jotform.com/260996424139062",
 
     // Enable or disable !staffhq in TEST_ENV.
     allowStaffCommandsInTestEnv: true,
@@ -192,6 +195,8 @@ export default {
                     ? ["!staffhq     - Staff HQ"]
                     : []),
                 "!ff              - Random dog fact",
+                "!req            - Supply request form",
+                "!class          - SWOKK9 virtual foster class",
                 "!help         - Show this command list"
             ];
 
@@ -229,6 +234,34 @@ export default {
                 );
             } catch (error) {
                 console.error("!staffhq failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // !req - Supply request form. Available in all groups.
+        if (command === "!req") {
+            try {
+                await sendMessage(
+                    `🐟 SUPPLY REQUEST\n\n` +
+                    `Submit a request here:\n${CONFIG.supplyRequest}`
+                );
+            } catch (error) {
+                console.error("!req failed:", error);
+            }
+
+            return new Response("OK");
+        }
+
+        // !class - SWOKK9 virtual foster class. Available in all groups.
+        if (command === "!class") {
+            try {
+                await sendMessage(
+                    `🎓 SWOKK9 Virtual Foster Class\n` +
+                    `Sign up here:\n${CONFIG.fosterClass}`
+                );
+            } catch (error) {
+                console.error("!class failed:", error);
             }
 
             return new Response("OK");
