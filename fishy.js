@@ -1,7 +1,7 @@
 
 const CONFIG = {
     name: "Fishy.js",
-    version: "0.5.3",
+    version: "0.5.4",
     timezone: "America/Chicago",
     targetName: "Gina K.",
 
@@ -269,7 +269,7 @@ export default {
         if (command === "!ff") {
             try {
                 const response = await fetch(
-                    "https://dogapi.dog/api/v1/facts?raw=true"
+                    "Fishy's Dog Fact\n\n " + "https://dogapi.dog/api/v1/facts?raw=true"
                 );
 
                 if (!response.ok) {
