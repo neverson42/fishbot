@@ -1,7 +1,7 @@
 
 const CONFIG = {
     name: "Fishy.js",
-    version: "0.5.2",
+    version: "0.5.3",
     timezone: "America/Chicago",
     targetName: "Gina K.",
 
