@@ -102,7 +102,6 @@ export default {
         const isStaffGroup =
             groupKey === "EXEC" ||
             groupKey === "FFR" ||
-            (
                 groupKey === "TEST_ENV" &&
                 CONFIG.allowStaffCommandsInTestEnv
             );
@@ -194,10 +193,9 @@ export default {
                 ...(isStaffGroup
                     ? ["!staffhq     - Staff HQ"]
                     : []),
+                "!req           - Supply request form",
+                "!class         - SWOKK9 virtual foster class",
                 "!ff              - Random dog fact",
-                "!req            - Supply request form",
-                "!class          - SWOKK9 virtual foster class",
-                "!help         - Show this command list"
             ];
 
             try {
