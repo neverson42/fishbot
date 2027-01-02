@@ -270,27 +270,29 @@ export default {
         if (command === "!ff") {
             try {
                 const response = await fetch(
-                    "Fishy's Dog Fact\n\n " + "https://dogapi.dog/api/v1/facts?raw=true"
+                    "https://dogapi.dog/api/v1/facts?raw=true"
                 );
-
+        
                 if (!response.ok) {
                     throw new Error(
                         `Dog API returned ${response.status}`
                     );
                 }
-
+        
                 const fact = (await response.text()).trim();
-
+        
                 if (!fact) {
                     throw new Error("Empty fact returned");
                 }
-
-                await sendMessage(fact);
-
+        
+                await sendMessage(
+                    "🐟 Fishy's Dog Fact\n\n" + fact
+                );
+        
             } catch (error) {
                 console.error("!ff failed:", error);
             }
-
+        
             return new Response("OK");
         }
 
